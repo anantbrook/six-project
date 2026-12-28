@@ -27,7 +27,7 @@ st.set_page_config(
     page_title="Leaf Lens | Plant Health",
     page_icon="🌱",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 st.markdown(
@@ -66,7 +66,7 @@ def load_artifacts(model_path: str, label_path: str):
 
 
 def make_gradcam(model, batch: np.ndarray, class_index: int, tf):
-    backbone = next(
+    feature_layer = next(
         (
             layer
             for layer in model.layers
@@ -74,10 +74,8 @@ def make_gradcam(model, batch: np.ndarray, class_index: int, tf):
         ),
         None,
     )
-    if backbone is not None:
-        feature_tensor = model.get_layer(backbone.name).output
-    else:
-        convolution = next(
+    if feature_layer is None:
+        feature_layer = next(
             (
                 layer
                 for layer in reversed(model.layers)
@@ -85,13 +83,22 @@ def make_gradcam(model, batch: np.ndarray, class_index: int, tf):
             ),
             None,
         )
-        if convolution is None:
-            return None
-        feature_tensor = convolution.output
+    if feature_layer is None:
+        return None
 
-    grad_model = tf.keras.Model(model.inputs, [feature_tensor, model.output])
+    layer_index = model.layers.index(feature_layer)
+    inbound = feature_layer._inbound_nodes[0].input_tensors
+    layer_input = inbound[0] if isinstance(inbound, (list, tuple)) else inbound
+    prefix_model = tf.keras.Model(model.input, layer_input)
     with tf.GradientTape() as tape:
-        feature_map, predictions = grad_model(batch, training=False)
+        values = prefix_model(batch, training=False)
+        feature_map = feature_layer(values, training=False)
+        predictions = feature_map
+        for layer in model.layers[layer_index + 1 :]:
+            try:
+                predictions = layer(predictions, training=False)
+            except TypeError:
+                predictions = layer(predictions)
         class_score = predictions[:, class_index]
     gradients = tape.gradient(class_score, feature_map)
     if gradients is None:
@@ -157,7 +164,6 @@ if EXAMPLE_PHOTO_PATH.is_file() and CLASS_CHART_PATH.is_file():
         st.image(
             EXAMPLE_PHOTO_PATH,
             caption="Example training image · Tomato late blight",
-            alt="Tomato leaf example from the labeled training dataset",
             width="stretch",
         )
     with chart_column:
@@ -173,7 +179,6 @@ if EXAMPLE_PHOTO_PATH.is_file() and CLASS_CHART_PATH.is_file():
     st.image(
         CLASS_CHART_PATH,
         caption="Supported image files in each local class",
-        alt="Horizontal bar chart comparing image counts across 15 plant disease classes",
         width="stretch",
     )
     st.info(
@@ -198,7 +203,6 @@ if MODEL_METRICS_PATH.is_file():
         st.bar_chart(
             metrics.set_index("model")[metric_columns],
             y_label="Test score",
-            alt="Held-out accuracy, macro precision, macro recall, and macro F1 for each trained model",
         )
         st.dataframe(
             metrics,
@@ -211,7 +215,6 @@ if MODEL_METRICS_PATH.is_file():
                 "train_seconds": st.column_config.NumberColumn(format="%.1f s"),
                 "single_image_latency_ms": st.column_config.NumberColumn(format="%.1f ms"),
             },
-            alt="Test metrics and runtime for every trained plant disease model",
         )
         selected_model = st.selectbox(
             "Inspect a model’s test results",
@@ -226,7 +229,6 @@ if MODEL_METRICS_PATH.is_file():
                 st.image(
                     confusion_path,
                     caption=f"{selected_model} confusion matrix",
-                    alt=f"Confusion matrix for {selected_model} on the held-out test split",
                     width="stretch",
                 )
         with visual_columns[1]:
@@ -234,14 +236,12 @@ if MODEL_METRICS_PATH.is_file():
                 st.dataframe(
                     pd.read_csv(report_path, index_col=0),
                     height=420,
-                    alt=f"Per-class precision, recall, and F1 for {selected_model}",
                 )
         training_curves_path = RESULTS_DIR / "training_curves.png"
         if training_curves_path.is_file():
             st.image(
                 training_curves_path,
                 caption="Training and validation curves for all five models",
-                alt="Training and validation loss and accuracy curves for every compared model",
                 width="stretch",
             )
     except (OSError, ValueError, pd.errors.ParserError) as exc:
@@ -291,7 +291,6 @@ if uploaded is not None:
             st.image(
                 image,
                 caption="Uploaded leaf",
-                alt="Uploaded leaf photo being classified",
                 width="stretch",
             )
         with right:
@@ -324,7 +323,6 @@ if uploaded is not None:
             st.image(
                 overlay,
                 caption="Leaf image with model attention overlay",
-                alt="Grad-CAM overlay showing image regions that influenced the prediction",
                 width="stretch",
             )
         else:

@@ -16,6 +16,19 @@ NOTEBOOK_PATH = PROJECT / "notebooks" / "plant_disease_detection.ipynb"
 
 
 class ProjectSmokeTests(unittest.TestCase):
+    def test_launcher_dependencies_are_compatible_and_complete(self) -> None:
+        requirements = (PROJECT / "requirements.txt").read_text(encoding="utf-8")
+        launcher = (PROJECT / "run_project.bat").read_text(encoding="utf-8")
+        self.assertIn("tensorflow>=2.15,<2.18", requirements)
+        self.assertIn("keras>=3.2,<3.9", requirements)
+        self.assertIn("streamlit>=1.50,<1.51", requirements)
+        self.assertIn("pyarrow>=12,<25", requirements)
+        self.assertIn("nbconvert>=7,<8", requirements)
+        self.assertIn("ipykernel>=6,<7", requirements)
+        self.assertIn("import tensorflow, keras, streamlit, nbconvert, ipykernel", launcher)
+        self.assertIn("python -m nbconvert", launcher)
+        self.assertNotIn("python -m jupyter nbconvert", launcher)
+
     def test_app_renders_dataset_story_without_model(self) -> None:
         previous_model_dir = os.environ.get("PLANT_MODEL_DIR")
         try:
