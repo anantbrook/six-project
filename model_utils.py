@@ -15,6 +15,15 @@ def load_model_artifacts(model_path, label_path, tf):
 
 
 def predict_batch(model, batch):
+    if hasattr(model, "get_input_details") and hasattr(model, "invoke"):
+        input_detail = model.get_input_details()[0]
+        output_detail = model.get_output_details()[0]
+        predictions = []
+        for sample in np.asarray(batch, dtype=np.float32):
+            model.set_tensor(input_detail["index"], sample[None, ...])
+            model.invoke()
+            predictions.append(model.get_tensor(output_detail["index"])[0])
+        return np.asarray(predictions)
     probabilities = np.asarray(model(batch, training=False))
     if probabilities.ndim != 2 or probabilities.shape[0] != len(batch):
         raise ValueError('Model output must have shape (batch_size, class_count).')

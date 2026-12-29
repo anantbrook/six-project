@@ -9,14 +9,14 @@ Date: 2026-12-29
 - Held-out test results: 90.43% accuracy, 90.57% macro precision, 90.42% macro recall, and 90.17% macro F1. This met the >90% target on this split.
 - The 9.87 MB Keras model, 2.52 MB dynamic-range TFLite export, class labels, metadata, confusion matrix, per-class report, training curve, class chart, and Grad-CAM examples are in `models/` and `outputs/`.
 - The saved model loaded locally, classified the example leaf, and returned a finite Grad-CAM map. Measured CPU inference latency was about 433 ms per image on this host.
-- The app supports camera capture, crop-aware short labels, uncertainty messaging, and cautious inspection steps. It does not prescribe pesticide products or dosage.
+- The app supports camera capture, crop-aware short labels, uncertainty messaging, and cautious inspection steps. Its hosted inference uses LiteRT and does not prescribe pesticide products or dosage. Grad-CAM examples remain in the notebook outputs for offline review.
 
 ## Still open
 
 - The brief asks for about 38 classes and 54,000 images; the available subset has 15 classes and 20,638 supported files.
 - Only MobileNetV2 was trained for this deployment run. The other four architectures and a full five-model comparison remain pending.
 - Field-photo robustness is unverified. The lowest class F1 scores were Tomato Early blight (0.75) and Tomato Target Spot (0.78).
-- The new model artifacts still need a live Streamlit Cloud load and latency check after the repository push.
+- The current Community Cloud build was found to crash while importing TensorFlow on Python 3.14. The app now uses the LiteRT artifact to avoid that import during inference; verify the next Cloud rebuild before considering hosted deployment healthy.
 - Chemical product recommendations need dated, crop- and locale-specific review against applicable labels and registrations.
 
 ## Artifacts to review

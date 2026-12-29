@@ -8,7 +8,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image, ImageOps
 
-from model_utils import make_gradcam, predict_batch, short_label
+from model_utils import predict_batch, short_label
 from ui_common import (
     EXAMPLE_PHOTO_PATH,
     LABEL_PATH,
@@ -26,7 +26,7 @@ st.markdown(
     <section class="hero">
       <div class="eyebrow">Computer vision for crop care</div>
       <h1>See what your leaf may be telling you.</h1>
-      <p>Upload a photo or use your camera to review likely classes, confidence, and the regions that influenced a prediction.</p>
+    <p>Upload a photo or use your camera to review likely classes and confidence from a compact LiteRT model.</p>
     </section>
     """,
     unsafe_allow_html=True,
@@ -78,11 +78,11 @@ except (OSError, ValueError) as exc:
     st.error(f"This image could not be opened. Choose a valid JPG, JPEG, or PNG file. Details: {exc}")
     st.stop()
 
-with st.spinner("Reading the photo and preparing the visual explanation…"):
+with st.spinner("Checking the leaf photo…"):
     started = time.perf_counter()
     try:
         scores = predict_batch(model, batch)[0]
-    except (ValueError, RuntimeError, tf.errors.OpError) as exc:
+    except (ValueError, RuntimeError, OSError) as exc:
         st.error(f"The model could not process this image: {exc}")
         st.stop()
     elapsed_ms = (time.perf_counter() - started) * 1000
@@ -90,12 +90,6 @@ with st.spinner("Reading the photo and preparing the visual explanation…"):
 
 top_index = int(order[0])
 confidence = float(scores[top_index])
-heatmap = None
-gradcam_notice = None
-try:
-    heatmap = make_gradcam(model, batch, top_index, tf)
-except (ValueError, RuntimeError, KeyError) as exc:
-    gradcam_notice = f"Attention map unavailable for this model: {exc}"
 
 st.divider()
 left, right = st.columns([0.9, 1.1], gap="large")
@@ -119,18 +113,7 @@ for column, index in zip(columns, order):
     with column:
         st.metric(short_label(class_names[int(index)]), f"{float(scores[index]):.1%}")
 
-if heatmap is not None:
-    import matplotlib.pyplot as plt
-
-    heat = tf.image.resize(heatmap[..., None], (224, 224)).numpy()[..., 0]
-    color_map = (plt.get_cmap("turbo")(heat)[..., :3] * 255).astype(np.uint8)
-    base = np.asarray(resized, dtype=np.float32)
-    overlay = Image.fromarray(np.clip(base * 0.58 + color_map * 0.42, 0, 255).astype(np.uint8))
-    st.markdown("#### What influenced the prediction")
-    st.caption("Grad-CAM highlights image regions that influenced this model output. It is a visual aid, not proof of diagnosis.")
-    st.image(overlay, caption="Leaf image with model attention overlay", width="stretch")
-else:
-    st.warning(gradcam_notice or "The prediction is available, but this model does not expose an attention map.")
+st.caption("This compact hosted model returns class probabilities. It does not produce an attention map.")
 
 st.caption(f"Inference time: {elapsed_ms:.0f} ms · Classes available: {len(class_names)}")
 st.caption("PlantVillage photos are the training source. Field lighting, camera quality, or symptoms outside the dataset can change results.")

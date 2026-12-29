@@ -16,7 +16,7 @@ RESULTS_DIR = Path(os.environ.get("PLANT_RESULTS_DIR", ROOT / "outputs")).resolv
 ASSET_DIR = ROOT / "assets"
 EXAMPLE_PHOTO_PATH = ASSET_DIR / "example_tomato_late_blight.jpg"
 CLASS_CHART_PATH = ASSET_DIR / "class_distribution.png"
-MODEL_PATH = MODEL_DIR / "best_model.keras"
+MODEL_PATH = MODEL_DIR / "best_model_dynamic.tflite"
 LABEL_PATH = MODEL_DIR / "class_names.json"
 METADATA_PATH = MODEL_DIR / "model_metadata.json"
 MODEL_METRICS_PATH = RESULTS_DIR / "model_comparison.csv"
@@ -92,11 +92,15 @@ def model_metadata() -> dict:
 
 @st.cache_resource(max_entries=1, show_spinner="Loading the plant health model…")
 def load_artifacts(model_path: str, label_path: str, modified: float):
-    import tensorflow as tf
+    import json
+    from ai_edge_litert.interpreter import Interpreter
 
-    from model_utils import load_model_artifacts
-
-    model, class_names = load_model_artifacts(model_path, label_path, tf)
-    return model, class_names, tf
+    class_names = json.loads(Path(label_path).read_text(encoding="utf-8"))
+    interpreter = Interpreter(model_path=model_path, num_threads=2)
+    interpreter.allocate_tensors()
+    output_count = int(interpreter.get_output_details()[0]["shape"][-1])
+    if len(class_names) != output_count:
+        raise ValueError("The saved model and class label file have different class counts.")
+    return interpreter, class_names, None
 
 

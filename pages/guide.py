@@ -8,7 +8,7 @@ from ui_common import MODEL_DIR, MODEL_PATH, RESULTS_DIR, model_metadata, page_i
 page_intro(
     "Project guide",
     "A clear path from dataset to diagnosis.",
-    "Use the notebook to train and evaluate, then use the app to inspect an image and understand the evidence behind a prediction.",
+    "Use the notebook to train and evaluate, then use the app to inspect an image and review model confidence.",
 )
 
 metadata = model_metadata()
@@ -39,7 +39,7 @@ with artifact_columns[0]:
     st.markdown(f"**Selected model present**  \n{'Yes' if MODEL_PATH.is_file() else 'Not yet'}")
 with artifact_columns[1]:
     st.markdown(f"**Evaluation outputs**  \n`{RESULTS_DIR}`")
-    st.markdown("Model comparisons, per-class reports, confusion matrices, learning curves, and Grad-CAM examples are written there.")
+    st.markdown("Model comparisons, per-class reports, confusion matrices, learning curves, and notebook-generated Grad-CAM examples are written there.")
 
 st.divider()
 st.subheader("Reading results responsibly")

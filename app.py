@@ -77,7 +77,7 @@ with st.sidebar:
     metadata = model_metadata()
     if metadata.get("quick_smoke_mode"):
         st.error("Smoke model · predictions are not meaningful")
-    elif (MODEL_DIR / "best_model.keras").is_file():
+    elif (MODEL_DIR / "best_model_dynamic.tflite").is_file():
         st.success("Model artifacts found")
     else:
         st.info("Train a model to enable diagnosis")
