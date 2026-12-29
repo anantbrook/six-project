@@ -601,15 +601,12 @@ shutil.copy2(MODEL_DIR / f'{best_name}.keras', MODEL_DIR / 'best_model.keras')
 best_model = tf.keras.models.load_model(MODEL_DIR / 'best_model.keras', compile=False)
 # Dynamic-range quantization compresses weights for lightweight inference.
 # The full-precision Keras artifact remains the reference model.
-try:
-    converter = tf.lite.TFLiteConverter.from_keras_model(best_model)
-    converter.optimizations = [tf.lite.Optimize.DEFAULT]
-    lite_bytes = converter.convert()
-    lite_path = MODEL_DIR / 'best_model_dynamic.tflite'
-    lite_path.write_bytes(lite_bytes)
-    print(f'Dynamic-range TFLite export: {lite_path.stat().st_size / 1_000_000:.1f} MB')
-except Exception as error:
-    print(f'Optional TFLite conversion failed; Keras model remains available: {type(error).__name__}: {error}')
+converter = tf.lite.TFLiteConverter.from_keras_model(best_model)
+converter.optimizations = [tf.lite.Optimize.DEFAULT]
+lite_bytes = converter.convert()
+lite_path = MODEL_DIR / 'best_model_dynamic.tflite'
+lite_path.write_bytes(lite_bytes)
+print(f'Dynamic-range TFLite export: {lite_path.stat().st_size / 1_000_000:.1f} MB')
 display(metrics)
 metrics.to_csv(OUTPUT_DIR / 'model_comparison.csv', index=False)
 metrics.to_json(OUTPUT_DIR / 'all_model_metrics.json', orient='records', indent=2)
@@ -810,6 +807,6 @@ def predict_image(file_path):
 print(predict_image(paths[test_idx[0]]))
 
 # ---- notebook code cell 33 ----
-required_artifacts = [MODEL_DIR / 'best_model.keras', MODEL_DIR / 'class_names.json', MODEL_DIR / 'model_metadata.json', OUTPUT_DIR / 'model_comparison.csv']
+required_artifacts = [MODEL_DIR / 'best_model.keras', MODEL_DIR / 'best_model_dynamic.tflite', MODEL_DIR / 'class_names.json', MODEL_DIR / 'model_metadata.json', OUTPUT_DIR / 'model_comparison.csv']
 artifact_status = {str(p.relative_to(PROJECT_DIR)): p.is_file() for p in required_artifacts}
 print(json.dumps(artifact_status, indent=2))

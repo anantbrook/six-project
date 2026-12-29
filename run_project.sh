@@ -18,11 +18,18 @@ if [[ ! -x .venv/bin/python ]]; then
   if command -v uv >/dev/null 2>&1; then uv venv --python "$python_cmd" .venv; else "$python_cmd" -m venv .venv; fi
 fi
 python_cmd="$(pwd)/.venv/bin/python"
-if ! "$python_cmd" -c 'import tensorflow, keras, streamlit, pandas, numpy, sklearn, matplotlib, PIL, ipykernel, pyarrow' >/dev/null 2>&1; then
+if ! "$python_cmd" -c 'import tensorflow, keras, ai_edge_litert, streamlit, pandas, numpy, sklearn, matplotlib, PIL, ipykernel, pyarrow' >/dev/null 2>&1; then
   "$python_cmd" -m pip install --upgrade pip
   "$python_cmd" -m pip install -r requirements.txt
 fi
 case "$mode" in
+  --check)
+    "$python_cmd" -m unittest discover -s tests -v
+    test -f models/best_model_dynamic.tflite
+    test -f models/class_names.json
+    echo "Launcher verification passed. Run ./run_project.sh to start Leaf Lens."
+    exit 0
+    ;;
   --smoke-test)
     export PLANT_QUICK_MODE=1 PLANT_MODEL_DIR=outputs/quick_test/models PLANT_RESULTS_DIR=outputs/quick_test PLANT_RESUME=0
     ;;
@@ -35,7 +42,7 @@ case "$mode" in
   run|"") ;;
   *) echo "Usage: $0 [--fast|--retrain|--smoke-test]" >&2; exit 2 ;;
 esac
-if [[ "$mode" == "--smoke-test" || "$mode" == "--fast" || "$mode" == "--retrain" || ! -f models/best_model.keras || ! -f models/class_names.json ]]; then
+if [[ "$mode" == "--smoke-test" || "$mode" == "--fast" || "$mode" == "--retrain" || ! -f models/best_model.keras || ! -f models/best_model_dynamic.tflite || ! -f models/class_names.json ]]; then
   "$python_cmd" train.py
 fi
 exec "$python_cmd" -m streamlit run app.py

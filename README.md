@@ -6,15 +6,15 @@ Portable TensorFlow training script, Jupyter notebooks, and a multi-page Streaml
 
 1. Install Python 3.11 or 3.12.
 2. Keep one dataset copy in a `PlantVillage` folder inside or beside this project directory. Each class must be a folder containing images.
-3. Double-click `run_project.bat` to install dependencies, run `train.py` when model artifacts are missing, and start the app. A GPU is recommended for full training.
+3. Double-click `run_project.bat` to install dependencies, run `train.py` when required model artifacts are missing, and start the app. Use `run_project.bat --check` to verify dependencies, artifacts, notebook checks, and app pages without starting the server. A GPU is recommended for full training.
 4. Open `notebooks/plant_disease_detection.ipynb` for full training/evaluation or `notebooks/leaf_lens_streamlit_workflow.ipynb` for the app-oriented workflow in Jupyter or Google Colab.
-5. The standalone trainer and notebook save models under `models/` and reports/graphs under `outputs/`.
+5. The standalone trainer and notebook save models under `models/` and reports/graphs under `outputs/`. Read [`DATA_INSIGHTS.md`](DATA_INSIGHTS.md) for dataset findings, per-model status, held-out metrics, and a guide to every exported graph, including which smoke-test graphs are not quality results.
 
 Full training may take a long time because it downloads transfer-learning weights and trains five models for up to 20 head epochs plus 8 fine-tuning epochs. Training saves best validation checkpoints under `outputs/checkpoints/` so interrupted runs can resume. The training pipeline samples classes uniformly and applies brightness and geometric/color augmentation after splitting. The app has four pages: leaf diagnosis, model comparison, dataset explorer, and project guide. Run `run_project.bat --retrain` to retrain all models and replace the results. Run `run_project.bat --smoke-test` to validate the five architectures on a small balanced sample with random initialization; the app marks these predictions and scores as smoke-only.
 
 Run `python -m unittest discover -s tests -v` from this folder for the app and notebook checks. They validate the packaged LiteRT model on the included example photo and parse the notebook workflow. They do not train the five architectures.
 
-Run `run_project.bat --fast` to train only MobileNetV2. Use `./run_project.sh` on Linux/macOS for the equivalent cross-platform launcher. It replaces any saved best model and comparison table.
+Run `run_project.bat --fast` to train only MobileNetV2. Use `./run_project.sh` on Linux/macOS for the equivalent cross-platform launcher; `./run_project.sh --check` runs the same verification suite. Fast/retrain runs regenerate the Keras and LiteRT app artifacts plus the comparison table.
 
 ## Google Colab
 

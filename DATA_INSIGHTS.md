@@ -1,11 +1,40 @@
-# Dataset summary
+# Data and model insights
 
-The selected local `PlantVillage` tree contains 15 class folders and 20,638 supported files. The audit found 20,637 JPEGs and one PNG, all 256×256. All files decoded successfully. It found and removed 14 exact same-class duplicates, leaving 20,624 unique usable images; no exact duplicates had conflicting labels. The nested `PlantVillage/PlantVillage` tree has matching relative filenames and sizes and matching sampled hashes, so it is excluded from the run.
+## Dataset audit
 
-Class counts are uneven: `Potato___healthy` has 152 unique images, while `Tomato__Tomato_YellowLeaf__Curl_Virus` has 3,208. The full-data stratified split is 14,436 training / 3,094 validation / 3,094 held-out test images. Training oversamples classes uniformly inside the training split only.
+- One selected PlantVillage tree contains **20,638 supported images** across **15 classes**. All decoded; the audit removed **14 exact same-class duplicates**, leaving **20,624 unique images**. No conflicting-label exact duplicates were found.
+- The nested duplicate tree was excluded. The held-out split is stratified: **14,436 train / 3,094 validation / 3,094 test**. Augmentation and class balancing apply only to training data.
+- Class counts range from **152 Potato healthy** images to **3,208 Tomato Yellow Leaf Curl Virus** images, a **21.1:1** imbalance. This is why macro scores and per-class results matter alongside accuracy.
+- The project brief describes 38 classes and about 54,000 images. The supplied data supports 15 classes; results must not be described as a 38-class solution.
 
-The project brief describes about 54,000 images across 38 classes. Those additional classes are not present in the supplied folder or ZIP, so this project reports only the available 15-class subset until a scope decision or complete dataset is provided.
+## Full-data model results
 
-The notebook compares SmallCNN, MobileNetV2, EfficientNetB0, ResNet50, and VGG16. It generates class distribution, training curves for every model, a held-out test metric comparison, a confusion matrix for each model, per-class reports, best-model Grad-CAM examples, and a results summary. Accuracy should be read with macro F1 and per-class recall because the classes are imbalanced. PlantVillage results do not establish performance on field photos. Grad-CAM highlights influential regions and does not prove a prediction is correct.
+| Model | Status | Accuracy | Macro precision | Macro recall | Macro F1 | Test images |
+|---|---|---:|---:|---:|---:|---:|
+| MobileNetV2 | Trained; selected | 90.43% | 90.57% | 90.42% | 90.17% | 3,094 |
+| SmallCNN | Not trained on full split | — | — | — | — | — |
+| EfficientNetB0 | Not trained on full split | — | — | — | — | — |
+| ResNet50 | Not trained on full split | — | — | — | — | — |
+| VGG16 | Not trained on full split | — | — | — | — | — |
 
-The five-model smoke test used only 150 images and random initial weights. Its best accuracy was 8.7% and macro-F1 was 0.011, so it verifies the pipeline only. A full MobileNetV2 run against all 20,624 unique images is in progress; no quality claim should be made until its held-out metrics and artifacts are reviewed.
+The >90% accuracy target was met for MobileNetV2 on this held-out split. The four untrained entries are included to show the notebook's intended model set; there is no valid quality ranking for them. Smoke-test metrics use random weights and are pipeline checks only.
+
+The weakest MobileNetV2 test F1 results are **Tomato Early blight (0.753)** and **Tomato Target Spot (0.778)**. Tomato Spider mites and Tomato Septoria are next at about **0.836** F1. Review their confusion-matrix rows and per-class recall before relying on a prediction. This test is from PlantVillage images, not field validation.
+
+## Graphs and visual outputs
+
+| File | What it shows |
+|---|---|
+| `class_distribution.png` | Uneven image counts across the 15 classes. |
+| `model_comparison.png` | Accuracy and macro scores for the trained-model comparison. Currently one full-data model is available. |
+| `confusion_matrix_MobileNetV2.png` | Correct and mistaken predictions across held-out classes. |
+| `training_curves.png` | MobileNetV2 training and validation accuracy/loss by epoch. |
+| `gradcam_*.png` (six images) | Example attention overlays for model review; not proof of diagnosis. |
+| `quick_test/model_comparison.png` | Five-architecture smoke run with random weights; not a quality comparison. |
+| `quick_test/confusion_matrix_*.png` and `quick_test/training_curves.png` | Smoke-test pipeline outputs only; do not interpret as disease performance. |
+
+## App and artifact notes
+
+The Streamlit app serves the **2.52 MB dynamic-range TFLite model** through LiteRT. It uses 224×224 RGB inputs and the saved class mapping. The 9.87 MB Keras model is retained for training and notebook analysis. The app provides upload/camera prediction, confidence, top alternatives, and crop-aware inspection steps; hosted inference does not provide Grad-CAM or pesticide prescriptions.
+
+The observed hosted example request took about **18 ms** after the app loaded. The separately recorded training-host latency is **433 ms**; hardware and measurement context differ, so these are not a direct benchmark comparison.

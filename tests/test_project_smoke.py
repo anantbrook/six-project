@@ -34,6 +34,11 @@ class ProjectSmokeTests(unittest.TestCase):
         self.assertIn("numpy>=2.3,<3", requirements)
         self.assertIn("streamlit>=1.50,<1.51", requirements)
         self.assertIn("python train.py", batch)
+        self.assertIn('"--check" goto :check', batch)
+        self.assertIn("ai_edge_litert", batch)
+        self.assertIn("ai_edge_litert", shell)
+        self.assertIn("best_model_dynamic.tflite", batch)
+        self.assertIn("best_model_dynamic.tflite", shell)
         self.assertIn("st.navigation", app)
         self.assertNotIn("nbconvert", shell)
         for page in ("diagnose.py", "models.py", "dataset.py", "guide.py"):
