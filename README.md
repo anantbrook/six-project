@@ -14,6 +14,8 @@ The first full run takes longer because it installs dependencies, downloads tran
 
 Run `python -m unittest discover -s tests -v` from this folder for the lightweight app and notebook contract checks. They verify that the app renders its dataset explanation without a trained model and that the notebook parses and exports the class mapping required by the app. They do not train TensorFlow models.
 
+Run `run_project.bat --fast` to train only MobileNetV2, the practical choice on a CPU. It replaces any saved best model and comparison table.
+
 ## Google Colab
 
 Upload the project or mount Google Drive, then set `DATA_DIR` in the notebook to the directory directly containing class folders. The notebook also supports uploading a dataset ZIP. Select a GPU runtime for faster training.

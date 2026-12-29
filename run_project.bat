@@ -56,12 +56,15 @@ if errorlevel 1 (
   if errorlevel 1 goto :failed
 )
 if /I "%~1"=="--smoke-test" goto :smoke
+if /I "%~1"=="--fast" set "PLANT_MODELS=MobileNetV2"
+if /I "%~1"=="--fast" goto :train
 if /I not "%~1"=="--retrain" if exist "models\best_model.keras" if exist "models\class_names.json" goto :launch
+:train
 if not exist "PlantVillage" if not exist "..\PlantVillage" (
   echo Dataset folder not found. Place PlantVillage in or beside this project folder.
   goto :failed
 )
-echo Training SmallCNN, MobileNetV2, EfficientNetB0, ResNet50, and VGG16. This can take a while.
+echo Training models. This can take a while.
 python -m nbconvert --to notebook --execute "notebooks\plant_disease_detection.ipynb" --output "training_run.ipynb" --output-dir "outputs" --ExecutePreprocessor.timeout=-1
 if errorlevel 1 goto :failed
 if not exist "models\best_model.keras" (

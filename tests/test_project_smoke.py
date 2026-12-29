@@ -83,6 +83,22 @@ class ProjectSmokeTests(unittest.TestCase):
         self.assertIn("Compare the trained models", [item.value for item in app.subheader])
         self.assertEqual(app.selectbox[0].options, model_names)
 
+    def test_app_flags_smoke_test_model(self) -> None:
+        previous = os.environ.get("PLANT_MODEL_DIR")
+        try:
+            with TemporaryDirectory() as temporary_dir:
+                (Path(temporary_dir) / "model_metadata.json").write_text(
+                    '{"quick_smoke_mode": true}', encoding="utf-8"
+                )
+                os.environ["PLANT_MODEL_DIR"] = temporary_dir
+                app = AppTest.from_file(str(APP_PATH)).run(timeout=20)
+        finally:
+            if previous is None:
+                os.environ.pop("PLANT_MODEL_DIR", None)
+            else:
+                os.environ["PLANT_MODEL_DIR"] = previous
+        self.assertTrue(any("Smoke-test model" in item.value for item in app.error))
+
     def test_notebook_parses_and_exports_app_contract(self) -> None:
         notebook = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
         sources: list[str] = []
