@@ -26,6 +26,10 @@ The notebook and `train.py` save each trained model, the selected model, class n
 
 Open `site_preview.html` for a self-contained interactive design preview with a local photo preview, class search, crop filter, and dataset counts. It does not run inference; use the Streamlit app after the notebook has exported trained model weights.
 
+## Project documents
+
+Read the current project report and a timed video presentation script in `output/doc/`. Word documents and PDF reading copies are provided. Both documents describe the current smoke-only model status and the interrupted full-data training run.
+
 ## Acceptance scope and known gaps
 
 Read [`SCOPE.md`](SCOPE.md) before presenting results. The supplied project data has 15 classes and 20,638 images, while the brief asks for 38 classes. The >90% goal has not been measured: no full-data trained model currently exists in `models/`. Smoke artifacts use random weights and are pipeline checks only. Cloud deployment and field-image validation remain pending.
