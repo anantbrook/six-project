@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
@@ -9,7 +10,33 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from model_utils import short_label
-from ui_common import CLASS_CHART_PATH, EXAMPLE_PHOTO_PATH, RESULTS_DIR, model_metadata, page_intro
+from ui_common import (
+    CLASS_CHART_PATH,
+    EXAMPLE_PHOTO_PATH,
+    RESULTS_DIR,
+    cached_csv,
+    cached_file_bytes,
+    model_metadata,
+    page_intro,
+)
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def distribution_chart_png(labels: tuple[str, ...], values: tuple[int, ...]) -> bytes:
+    figure, axis = plt.subplots(figsize=(9, 6.4))
+    bars = axis.barh(labels, values, color="#287a57", height=0.7)
+    axis.bar_label(bars, fmt="{:,.0f}", padding=4, fontsize=8)
+    axis.set_xlabel("Unique usable images")
+    axis.set_title("Audited class coverage")
+    axis.spines[["top", "right", "left"]].set_visible(False)
+    axis.grid(axis="x", alpha=0.18)
+    axis.set_axisbelow(True)
+    axis.tick_params(axis="y", labelsize=8, length=0)
+    figure.tight_layout()
+    buffer = BytesIO()
+    figure.savefig(buffer, format="png", dpi=140, bbox_inches="tight")
+    plt.close(figure)
+    return buffer.getvalue()
 
 
 page_intro(
@@ -23,7 +50,7 @@ if model_metadata().get("quick_smoke_mode"):
     counts = pd.DataFrame()
 elif counts_path.is_file():
     try:
-        counts = pd.read_csv(counts_path)
+        counts = cached_csv(str(counts_path), counts_path.stat().st_mtime_ns)
     except (OSError, pd.errors.ParserError):
         counts = pd.DataFrame()
 else:
@@ -65,22 +92,22 @@ with left:
     st.subheader("Images by class")
     chart_data = counts.sort_values("images").copy()
     labels = chart_data["class"].map(lambda value: short_label(str(value), limit=36))
-    figure, axis = plt.subplots(figsize=(9, 6.4))
-    bars = axis.barh(labels, chart_data["images"], color="#287a57", height=0.7)
-    axis.bar_label(bars, fmt="{:,.0f}", padding=4, fontsize=8)
-    axis.set_xlabel("Unique usable images")
-    axis.set_title("Audited class coverage")
-    axis.spines[["top", "right", "left"]].set_visible(False)
-    axis.grid(axis="x", alpha=0.18)
-    axis.set_axisbelow(True)
-    axis.tick_params(axis="y", labelsize=8, length=0)
-    figure.tight_layout()
-    st.pyplot(figure)
-    plt.close(figure)
+    st.image(
+        distribution_chart_png(
+            tuple(labels.astype(str)),
+            tuple(int(value) for value in chart_data["images"]),
+        ),
+        caption="Unique usable images per class after exact-duplicate removal",
+        width="stretch",
+    )
 with right:
     st.subheader("Example training image")
     if EXAMPLE_PHOTO_PATH.is_file():
-        st.image(EXAMPLE_PHOTO_PATH, caption="Labeled example · Tomato late blight", width="stretch")
+        st.image(
+            cached_file_bytes(str(EXAMPLE_PHOTO_PATH), EXAMPLE_PHOTO_PATH.stat().st_mtime_ns),
+            caption="Labeled example · Tomato late blight",
+            width="stretch",
+        )
     st.markdown(
         "The model learns from close-up PlantVillage leaf images. Field photos can differ in background, "
         "lighting, camera focus, and symptom stage."
@@ -97,4 +124,7 @@ st.markdown(
 st.info("The test set is stratified and held out before training augmentation. Class balancing is applied only to training batches.")
 if CLASS_CHART_PATH.is_file():
     with st.expander("View the exported dataset chart"):
-        st.image(CLASS_CHART_PATH, width="stretch")
+        st.image(
+            cached_file_bytes(str(CLASS_CHART_PATH), CLASS_CHART_PATH.stat().st_mtime_ns),
+            width="stretch",
+        )

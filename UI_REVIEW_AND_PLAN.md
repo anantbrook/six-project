@@ -28,3 +28,10 @@ The multi-page app and uploaded-image inference route worked in the local browse
 - Switched the sidebar to automatic responsive behavior after a 390 px viewport review showed the expanded sidebar squeezed content. The mobile viewport now collapses navigation and keeps diagnosis content full width.
 - Rechecked desktop page renders, mobile layout, uploaded-image diagnosis with Grad-CAM, and browser console (no errors).
 - The project test suite passed all 8 tests after styling and responsive navigation changes.
+
+## Rerun performance pass
+
+- Cache metadata, metrics, class counts, per-class reports, image assets, confusion matrices, and training curves using file modification times to refresh entries after exports change.
+- Cache Matplotlib chart PNGs from their plotted values so model selection and other Streamlit reruns reuse the rendered chart.
+- Downscale large uploads to a 1600 px display bound after creating the model input, reducing browser transfer and page rendering cost without changing model preprocessing.
+- Verified all 8 existing tests and uploaded-image inference with the smoke model after the changes.

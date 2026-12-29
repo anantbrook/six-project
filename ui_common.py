@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from model_utils import crop_name, short_label
@@ -64,10 +65,28 @@ def care_note(label: str) -> str:
     )
 
 
+@st.cache_data(show_spinner=False, max_entries=8)
+def cached_json(path: str, modified_ns: int) -> dict:
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def cached_csv(path: str, modified_ns: int, index_col: str | None = None) -> pd.DataFrame:
+    return pd.read_csv(path, index_col=index_col)
+
+
+@st.cache_data(show_spinner=False, max_entries=24)
+def cached_file_bytes(path: str, modified_ns: int) -> bytes:
+    return Path(path).read_bytes()
+
+
 def model_metadata() -> dict:
     try:
-        return json.loads(METADATA_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return cached_json(str(METADATA_PATH), METADATA_PATH.stat().st_mtime_ns)
+    except OSError:
         return {}
 
 

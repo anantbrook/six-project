@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from io import BytesIO
 import time
+from pathlib import Path
 
 import numpy as np
 import streamlit as st
@@ -67,7 +69,9 @@ if hasattr(source, "size") and source.size > MAX_UPLOAD_BYTES:
     st.stop()
 
 try:
-    image = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
+    image_source = source if isinstance(source, (str, Path)) else BytesIO(source.getvalue())
+    image = ImageOps.exif_transpose(Image.open(image_source)).convert("RGB")
+    image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
     resized = image.resize((224, 224), Image.Resampling.BILINEAR)
     batch = np.asarray(resized, dtype=np.float32)[None, ...]
 except (OSError, ValueError) as exc:

@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-import json
-
 import streamlit as st
 
-from ui_common import MODEL_DIR
+from ui_common import MODEL_DIR, model_metadata
 
 
 st.set_page_config(
@@ -76,11 +74,7 @@ with st.sidebar:
     st.markdown("### 🌿 Leaf Lens")
     st.caption("PLANT HEALTH IMAGE LAB")
     st.divider()
-    metadata_path = MODEL_DIR / "model_metadata.json"
-    try:
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        metadata = {}
+    metadata = model_metadata()
     if metadata.get("quick_smoke_mode"):
         st.error("Smoke model · predictions are not meaningful")
     elif (MODEL_DIR / "best_model.keras").is_file():
