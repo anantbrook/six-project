@@ -20,6 +20,10 @@ Run `run_project.bat --fast` to train only MobileNetV2. Use `./run_project.sh` o
 
 Upload the project or mount Google Drive, then set `DATA_DIR` in the notebook to the directory directly containing class folders. The notebook also supports uploading a dataset ZIP. Select a GPU runtime for faster training.
 
+## Streamlit Community Cloud
+
+The repository-root `requirements.txt` supports the Python 3.14 runtime shown in the deployment log (TensorFlow 2.22, Keras 3.12+, and NumPy 2.3+). Keep `app.py` as the app entry point and `requirements.txt` at the repository root. After pushing dependency changes, restart or redeploy the app so Cloud rebuilds its environment. The same dependency ranges also resolve for Python 3.11 and 3.12.
+
 The brief describes about 54,000 images and 38 classes. The supplied local folder and ZIP contain 15 classes and 20,638 supported images per copy. The ZIP contains two matching-layout copies, with one extensionless file in each; the notebook audits one copy and does not combine them. The notebook checks readability, exact duplicate content, class counts, and split sizes before training. The app and notebook include a labeled example leaf photo and a class distribution chart with an explanation of the imbalance.
 
 The notebook and `train.py` save each trained model, the selected model, class names, preprocessing metadata, optional dynamic-range TFLite weights, and reports/charts. Predictions and confidence scores are experimental. The app provides crop-aware inspection steps and does not prescribe a pesticide; chemical selection needs crop-, district-, and label-specific review.
