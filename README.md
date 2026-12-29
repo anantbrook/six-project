@@ -1,20 +1,20 @@
 # Plant Disease Detection
 
-Portable TensorFlow notebook and Streamlit app for the plant disease classes available in the local PlantVillage subset. The notebook compares a small CNN baseline with MobileNetV2, EfficientNetB0, ResNet50, and VGG16, then saves every model, metrics, plots, class names, and preprocessing metadata.
+Portable TensorFlow training script, Jupyter notebook, and Streamlit app for the plant disease classes available in the local PlantVillage subset. The notebook compares a small CNN baseline with MobileNetV2, EfficientNetB0, ResNet50, and VGG16, then saves every model, metrics, plots, class names, and preprocessing metadata.
 
 ## Windows setup
 
 1. Install Python 3.11 or 3.12.
 2. Keep one dataset copy in a `PlantVillage` folder inside or beside this project directory. Each class must be a folder containing images.
-3. Open `notebooks/plant_disease_detection.ipynb` in Jupyter or Google Colab and run training. A GPU is recommended.
-4. The notebook saves the model under `models/` and reports and graphs under `outputs/`.
-5. Double-click `run_project.bat` to install dependencies, train all five models when no saved model exists, and start the app.
+3. Double-click `run_project.bat` to install dependencies, run `train.py` when model artifacts are missing, and start the app. A GPU is recommended for full training.
+4. Open `notebooks/plant_disease_detection.ipynb` in Jupyter or Google Colab for the documented interactive workflow.
+5. The standalone trainer and notebook save models under `models/` and reports/graphs under `outputs/`.
 
-The first full run takes longer because it installs dependencies, downloads transfer-learning weights, and trains five models. Later runs start the app with the saved best model and expose the benchmark table, score chart, confusion matrices, and per-class results. Run `run_project.bat --retrain` to retrain all models and replace the results. Run `run_project.bat --smoke-test` to validate the five architectures on a small balanced sample with random initialization, then open the app with the smoke-test artifacts.
+Full training may take a long time because it downloads transfer-learning weights and trains five models for up to 20 head epochs plus 8 fine-tuning epochs. Training saves best validation checkpoints under `outputs/checkpoints/` so interrupted runs can resume. The training pipeline samples classes uniformly and applies brightness and geometric/color augmentation after splitting. Later runs start the app with the saved best model and expose the benchmark table, score chart, confusion matrices, and per-class results. Run `run_project.bat --retrain` to retrain all models and replace the results. Run `run_project.bat --smoke-test` to validate the five architectures on a small balanced sample with random initialization, then open the app with the smoke-test artifacts.
 
 Run `python -m unittest discover -s tests -v` from this folder for the lightweight app and notebook contract checks. They verify that the app renders its dataset explanation without a trained model and that the notebook parses and exports the class mapping required by the app. They do not train TensorFlow models.
 
-Run `run_project.bat --fast` to train only MobileNetV2, the practical choice on a CPU. It replaces any saved best model and comparison table.
+Run `run_project.bat --fast` to train only MobileNetV2. Use `./run_project.sh` on Linux/macOS for the equivalent cross-platform launcher. It replaces any saved best model and comparison table.
 
 ## Google Colab
 
@@ -22,6 +22,12 @@ Upload the project or mount Google Drive, then set `DATA_DIR` in the notebook to
 
 The brief describes about 54,000 images and 38 classes. The supplied local folder and ZIP contain 15 classes and 20,638 supported images per copy. The ZIP contains two matching-layout copies, with one extensionless file in each; the notebook audits one copy and does not combine them. The notebook checks readability, exact duplicate content, class counts, and split sizes before training. The app and notebook include a labeled example leaf photo and a class distribution chart with an explanation of the imbalance.
 
-The notebook saves each trained model, the selected model, class names, preprocessing metadata, and generated reports and charts in `models/` and `outputs/`. Predictions and confidence scores are experimental. Treatment recommendations require separate review by a local agriculture expert.
+The notebook and `train.py` save each trained model, the selected model, class names, preprocessing metadata, optional dynamic-range TFLite weights, and reports/charts. Predictions and confidence scores are experimental. The app provides crop-aware inspection steps and does not prescribe a pesticide; chemical selection needs crop-, district-, and label-specific review.
 
 Open `site_preview.html` for a self-contained interactive design preview with a local photo preview, class search, crop filter, and dataset counts. It does not run inference; use the Streamlit app after the notebook has exported trained model weights.
+
+## Acceptance scope and known gaps
+
+Read [`SCOPE.md`](SCOPE.md) before presenting results. The supplied project data has 15 classes and 20,638 images, while the brief asks for 38 classes. The >90% goal has not been measured: no full-data trained model currently exists in `models/`. Smoke artifacts use random weights and are pipeline checks only. Cloud deployment and field-image validation remain pending.
+
+The mobile app supports camera capture. Full training is resumable and uses class-balanced sampling. `tests/test_model_inference.py` checks model loading, explicit SmallCNN rescaling, prediction on the example leaf, and Grad-CAM.

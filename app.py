@@ -10,6 +10,8 @@ import pandas as pd
 import streamlit as st
 from PIL import Image, ImageOps
 
+from model_utils import crop_name, load_model_artifacts, make_gradcam, predict_batch, short_label
+
 ROOT = Path(__file__).resolve().parent
 MODEL_DIR = Path(os.environ.get("PLANT_MODEL_DIR", ROOT / "models")).resolve()
 MODEL_PATH = MODEL_DIR / "best_model.keras"
@@ -58,62 +60,18 @@ st.markdown(
 def load_artifacts(model_path: str, label_path: str, modified: float):
     import tensorflow as tf
 
-    model = tf.keras.models.load_model(model_path, compile=False)
-    class_names = json.loads(Path(label_path).read_text(encoding="utf-8"))
-    if len(class_names) != int(model.output_shape[-1]):
-        raise ValueError("The saved model and class label file have different class counts.")
+    model, class_names = load_model_artifacts(model_path, label_path, tf)
     return model, class_names, tf
 
 
-def make_gradcam(model, batch: np.ndarray, class_index: int, tf):
-    feature_layer = next(
-        (
-            layer
-            for layer in model.layers
-            if isinstance(layer, tf.keras.Model) and layer.name != "augmentation"
-        ),
-        None,
-    )
-    if feature_layer is None:
-        feature_layer = next(
-            (
-                layer
-                for layer in reversed(model.layers)
-                if isinstance(layer, tf.keras.layers.Conv2D)
-            ),
-            None,
-        )
-    if feature_layer is None:
-        return None
-
-    layer_index = model.layers.index(feature_layer)
-    inbound = feature_layer._inbound_nodes[0].input_tensors
-    layer_input = inbound[0] if isinstance(inbound, (list, tuple)) else inbound
-    prefix_model = tf.keras.Model(model.input, layer_input)
-    with tf.GradientTape() as tape:
-        values = prefix_model(batch, training=False)
-        feature_map = feature_layer(values, training=False)
-        predictions = feature_map
-        for layer in model.layers[layer_index + 1 :]:
-            try:
-                predictions = layer(predictions, training=False)
-            except TypeError:
-                predictions = layer(predictions)
-        class_score = predictions[:, class_index]
-    gradients = tape.gradient(class_score, feature_map)
-    if gradients is None:
-        return None
-    channel_weights = tf.reduce_mean(gradients, axis=(0, 1, 2))
-    heatmap = tf.maximum(tf.reduce_sum(feature_map[0] * channel_weights, axis=-1), 0)
-    return heatmap / (tf.reduce_max(heatmap) + 1e-8)
 
 
 def readable_label(label: str) -> str:
     return label.replace("___", " — ").replace("__", " — ").replace("_", " ")
 
 
-def crop_name(label: str) -> str:
-    return label.split("___")[0].split("__")[0].split("_")[0].replace("bell", "pepper").title()
+
+
 
 
 def plt_colormap(heatmap: np.ndarray) -> np.ndarray:
@@ -124,11 +82,27 @@ def plt_colormap(heatmap: np.ndarray) -> np.ndarray:
 
 def care_note(label: str) -> str:
     crop = crop_name(label)
-    if "healthy" in label.lower():
+    normalized = label.lower()
+    if "healthy" in normalized:
         return f"The model classifies this {crop.lower()} leaf as healthy. Continue routine monitoring."
+    if any(token in normalized for token in ("virus", "mosaic", "curl")):
+        return (
+            f"For this possible {crop.lower()} virus symptom, mark the plant, inspect nearby plants, "
+            "and ask your district agriculture extension service to confirm the diagnosis and check vectors."
+        )
+    if any(token in normalized for token in ("bacterial", "canker")):
+        return (
+            f"For this possible {crop.lower()} bacterial symptom, photograph both leaf surfaces, "
+            "avoid moving plant material between plots, and ask local extension to confirm the cause."
+        )
+    if any(token in normalized for token in ("mite", "spider")):
+        return (
+            f"Inspect the underside of nearby {crop.lower()} leaves for mites or webbing and record "
+            "how symptoms are spreading before seeking local crop advice."
+        )
     return (
-        f"Inspect nearby {crop.lower()} leaves and compare symptoms. Confirm the result with a local "
-        "agriculture expert before choosing treatment."
+        f"Photograph both sides of the {crop.lower()} leaf, inspect nearby plants for similar lesions, "
+        "and confirm the cause with local agriculture extension before choosing treatment."
     )
 
 
@@ -188,7 +162,7 @@ with data_tab:
                 "Uneven counts can hide weak results on smaller classes."
             )
             st.markdown(
-                "Training uses class weights. The notebook compares accuracy with macro F1 and per-class scores to show how each class performs."
+                "Training samples classes uniformly to expose minority classes more often. The notebook reports macro F1 and per-class scores alongside accuracy."
             )
         st.image(
             CLASS_CHART_PATH,
@@ -282,7 +256,10 @@ with check_tab:
     st.markdown('<div class="section-label">Image check</div>', unsafe_allow_html=True)
     st.subheader("Start with a clear leaf photo")
     st.write("Use a sharp, well-lit image with one leaf filling most of the frame.")
-    uploaded = st.file_uploader("Choose a leaf image", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+uploaded = st.file_uploader("Choose a leaf image", type=["jpg", "jpeg", "png"], label_visibility="collapsed")
+camera_photo = st.camera_input("Or take a leaf photo", key="leaf_camera")
+if camera_photo is not None:
+    uploaded = camera_photo
     use_example = EXAMPLE_PHOTO_PATH.is_file() and st.toggle("No photo? Try the example leaf")
     source = uploaded or (EXAMPLE_PHOTO_PATH if use_example else None)
 
@@ -296,13 +273,15 @@ with check_tab:
             batch = np.asarray(resized, dtype=np.float32)[None, ...]
             with st.spinner("Reading the image and preparing the visual explanation…"):
                 started = time.perf_counter()
-                scores = model(batch, training=False).numpy()[0]
+                scores = predict_batch(model, batch)[0]
                 elapsed_ms = (time.perf_counter() - started) * 1000
                 order = np.argsort(scores)[::-1][: min(3, len(class_names))]
-                try:
-                    heatmap = make_gradcam(model, batch, int(order[0]), tf)
-                except Exception:
-                    heatmap = None
+            gradcam_notice = None
+            try:
+                heatmap = make_gradcam(model, batch, int(order[0]), tf)
+            except (ValueError, RuntimeError, KeyError) as exc:
+                heatmap = None
+                gradcam_notice = f"Attention map unavailable for this model: {exc}"
 
             st.divider()
             st.markdown('<div class="section-label">Your result</div>', unsafe_allow_html=True)
@@ -331,7 +310,7 @@ with check_tab:
             columns = st.columns(len(order))
             for column, index in zip(columns, order):
                 with column:
-                    st.metric(readable_label(class_names[int(index)]), f"{float(scores[index]):.1%}")
+                    st.metric(short_label(class_names[int(index)]), f"{float(scores[index]):.1%}")
 
             if heatmap is not None:
                 heat = tf.image.resize(heatmap[..., None], IMAGE_SIZE).numpy()[..., 0]
@@ -346,7 +325,7 @@ with check_tab:
                     width="stretch",
                 )
             else:
-                st.caption("The class prediction is available. An attention map could not be created for this model run.")
+                st.warning(gradcam_notice or "The class prediction is available, but this model does not expose an attention map.")
 
             st.caption(f"Inference time: {elapsed_ms:.0f} ms · Classes available: {len(class_names)}")
         except (OSError, ValueError, tf.errors.OpError) as exc:

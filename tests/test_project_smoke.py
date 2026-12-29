@@ -23,11 +23,9 @@ class ProjectSmokeTests(unittest.TestCase):
         self.assertIn("keras>=3.2,<3.9", requirements)
         self.assertIn("streamlit>=1.50,<1.51", requirements)
         self.assertIn("pyarrow>=12,<25", requirements)
-        self.assertIn("nbconvert>=7,<8", requirements)
         self.assertIn("ipykernel>=6,<7", requirements)
-        self.assertIn("import tensorflow, keras, streamlit, nbconvert, ipykernel", launcher)
-        self.assertIn("python -m nbconvert", launcher)
-        self.assertNotIn("python -m jupyter nbconvert", launcher)
+        self.assertIn("import tensorflow, keras, streamlit, ipykernel", launcher)
+        self.assertIn("python train.py", launcher)
 
     def test_app_renders_dataset_story_without_model(self) -> None:
         previous_model_dir = os.environ.get("PLANT_MODEL_DIR")
@@ -117,6 +115,10 @@ class ProjectSmokeTests(unittest.TestCase):
         combined = "\n".join(sources)
         self.assertIn("MODEL_DIR / 'class_names.json'", combined)
         self.assertIn("'best_model.keras'", combined)
+        self.assertIn("RandomBrightness", combined)
+        self.assertIn("sample_from_datasets", combined)
+        self.assertIn("ModelCheckpoint", combined)
+        self.assertIn("stratify=labels", combined)
         for model_name in (
             "SmallCNN",
             "MobileNetV2",

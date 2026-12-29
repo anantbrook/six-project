@@ -7,3 +7,8 @@ outputs/training_run.ipynb
 outputs/uv-install*.log
 PlantVillage/
 *.zip
+*.keras
+notebooks/outputs/
+.playwright-mcp/
+archive*.zip
+*.tflite
