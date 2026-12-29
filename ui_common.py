@@ -28,6 +28,16 @@ def readable_label(label: str) -> str:
     return short_label(label, limit=120)
 
 
+def page_intro(kicker: str, title: str, description: str) -> None:
+    """Render the shared, compact heading used by the information pages."""
+    st.markdown(
+        f'<header class="page-intro"><div class="page-kicker">{kicker}</div>'
+        f'<h1 class="page-title">{title}</h1>'
+        f'<p class="page-description">{description}</p></header>',
+        unsafe_allow_html=True,
+    )
+
+
 def care_note(label: str) -> str:
     crop = crop_name(label)
     normalized = label.lower()

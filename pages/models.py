@@ -6,12 +6,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from ui_common import MODEL_METRICS_PATH, RESULTS_DIR, model_metadata
+from ui_common import MODEL_METRICS_PATH, RESULTS_DIR, model_metadata, page_intro
 
 
-st.markdown('<div class="section-label">BENCHMARK</div>', unsafe_allow_html=True)
-st.title("Model comparison")
-st.write("Compare held-out test scores, training time, and single-image latency across the models selected in the notebook.")
+page_intro(
+    "Benchmark studio",
+    "Compare the models with context.",
+    "Review held-out test scores, training time, and single-image latency together, then inspect where each model succeeds or struggles.",
+)
 
 metadata = model_metadata()
 if metadata.get("quick_smoke_mode"):

@@ -9,12 +9,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from model_utils import short_label
-from ui_common import CLASS_CHART_PATH, EXAMPLE_PHOTO_PATH, RESULTS_DIR, model_metadata
+from ui_common import CLASS_CHART_PATH, EXAMPLE_PHOTO_PATH, RESULTS_DIR, model_metadata, page_intro
 
 
-st.markdown('<div class="section-label">DATA EXPLORER</div>', unsafe_allow_html=True)
-st.title("Know the data behind the prediction")
-st.write("The training notebook audits one local PlantVillage copy, removes exact duplicates, and splits images before augmentation.")
+page_intro(
+    "Dataset explorer",
+    "Know the data behind the prediction.",
+    "See what the training set contains, where class sizes differ, and how duplicate checks and held-out splits protect the evaluation.",
+)
 
 counts_path = RESULTS_DIR / "class_counts.csv"
 if model_metadata().get("quick_smoke_mode"):

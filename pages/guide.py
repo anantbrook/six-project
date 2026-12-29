@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui_common import MODEL_DIR, MODEL_PATH, RESULTS_DIR, model_metadata
+from ui_common import MODEL_DIR, MODEL_PATH, RESULTS_DIR, model_metadata, page_intro
 
 
-st.markdown('<div class="section-label">PROJECT GUIDE</div>', unsafe_allow_html=True)
-st.title("How to use Leaf Lens")
-st.write("A notebook-led training workflow with a small, local Streamlit app for image review and model evidence.")
+page_intro(
+    "Project guide",
+    "A clear path from dataset to diagnosis.",
+    "Use the notebook to train and evaluate, then use the app to inspect an image and understand the evidence behind a prediction.",
+)
 
 metadata = model_metadata()
 model_columns = st.columns(3)

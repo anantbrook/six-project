@@ -20,3 +20,11 @@
 ## Verification notes
 
 The multi-page app and uploaded-image inference route worked in the local browser. The tested model was the smoke-test model; the app correctly displayed its smoke warning, low-confidence message, top classes, and Grad-CAM overlay. Do not treat these test predictions as model-quality results.
+
+## Visual polish pass
+
+- Unified the app palette, typography, card treatment, chart surfaces, focus states, and spacing across all four routes.
+- Refined diagnosis hierarchy and upload/camera surfaces; standardized benchmark, dataset, and guide headings.
+- Switched the sidebar to automatic responsive behavior after a 390 px viewport review showed the expanded sidebar squeezed content. The mobile viewport now collapses navigation and keeps diagnosis content full width.
+- Rechecked desktop page renders, mobile layout, uploaded-image diagnosis with Grad-CAM, and browser console (no errors).
+- The project test suite passed all 8 tests after styling and responsive navigation changes.
