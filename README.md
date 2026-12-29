@@ -1,16 +1,16 @@
 # Plant Disease Detection
 
-Portable TensorFlow training script, Jupyter notebook, and Streamlit app for the plant disease classes available in the local PlantVillage subset. The notebook compares a small CNN baseline with MobileNetV2, EfficientNetB0, ResNet50, and VGG16, then saves every model, metrics, plots, class names, and preprocessing metadata.
+Portable TensorFlow training script, Jupyter notebooks, and a multi-page Streamlit app for the plant disease classes available in the local PlantVillage subset. The training notebook compares SmallCNN, MobileNetV2, EfficientNetB0, ResNet50, and VGG16, then exports model artifacts, metrics, plots, class names, and preprocessing metadata for the app.
 
 ## Windows setup
 
 1. Install Python 3.11 or 3.12.
 2. Keep one dataset copy in a `PlantVillage` folder inside or beside this project directory. Each class must be a folder containing images.
 3. Double-click `run_project.bat` to install dependencies, run `train.py` when model artifacts are missing, and start the app. A GPU is recommended for full training.
-4. Open `notebooks/plant_disease_detection.ipynb` in Jupyter or Google Colab for the documented interactive workflow.
+4. Open `notebooks/plant_disease_detection.ipynb` for full training/evaluation or `notebooks/leaf_lens_streamlit_workflow.ipynb` for the app-oriented workflow in Jupyter or Google Colab.
 5. The standalone trainer and notebook save models under `models/` and reports/graphs under `outputs/`.
 
-Full training may take a long time because it downloads transfer-learning weights and trains five models for up to 20 head epochs plus 8 fine-tuning epochs. Training saves best validation checkpoints under `outputs/checkpoints/` so interrupted runs can resume. The training pipeline samples classes uniformly and applies brightness and geometric/color augmentation after splitting. Later runs start the app with the saved best model and expose the benchmark table, score chart, confusion matrices, and per-class results. Run `run_project.bat --retrain` to retrain all models and replace the results. Run `run_project.bat --smoke-test` to validate the five architectures on a small balanced sample with random initialization, then open the app with the smoke-test artifacts.
+Full training may take a long time because it downloads transfer-learning weights and trains five models for up to 20 head epochs plus 8 fine-tuning epochs. Training saves best validation checkpoints under `outputs/checkpoints/` so interrupted runs can resume. The training pipeline samples classes uniformly and applies brightness and geometric/color augmentation after splitting. The app has four pages: leaf diagnosis, model comparison, dataset explorer, and project guide. Run `run_project.bat --retrain` to retrain all models and replace the results. Run `run_project.bat --smoke-test` to validate the five architectures on a small balanced sample with random initialization; the app marks these predictions and scores as smoke-only.
 
 Run `python -m unittest discover -s tests -v` from this folder for the lightweight app and notebook contract checks. They verify that the app renders its dataset explanation without a trained model and that the notebook parses and exports the class mapping required by the app. They do not train TensorFlow models.
 

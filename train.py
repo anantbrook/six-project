@@ -69,7 +69,7 @@ for candidate_root in (PROJECT_DIR, *PROJECT_DIR.parents):
     if (candidate_root / 'app.py').is_file() and (candidate_root / 'notebooks').is_dir():
         PROJECT_DIR = candidate_root
         break
-DATA_DIR = globals().get('DATA_DIR')
+DATA_DIR = globals().get('DATA_DIR') or os.environ.get('PLANT_DATA_DIR')
 OUTPUT_DIR = PROJECT_DIR / 'outputs' / 'quick_test' if QUICK_MODE else PROJECT_DIR / 'outputs'
 MODEL_DIR = OUTPUT_DIR / 'models' if QUICK_MODE else PROJECT_DIR / 'models'
 OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
@@ -247,12 +247,47 @@ print(f'Training scope for this run: {len(records):,} images; full class counts 
 display(full_count_df)
 
 # ---- notebook code cell 12 ----
-fig, ax = plt.subplots(figsize=(11, max(4, len(class_names) * 0.28)))
+full_count_df.to_csv(OUTPUT_DIR / 'class_counts.csv', index=False)
+
+def compact_class_label(raw_label):
+    crop_raw = raw_label.split('___', 1)[0]
+    if '___' not in raw_label and '__' in raw_label:
+        crop_raw = raw_label.split('__', 1)[0]
+    elif '___' not in raw_label and '__' not in raw_label and '_' in raw_label:
+        crop_raw = raw_label.split('_', 1)[0]
+    crop_key = ' '.join(crop_raw.replace('__', ' ').replace('_', ' ').lower().split())
+    crop = {'pepper bell': 'Bell pepper', 'pepper': 'Pepper', 'tomato': 'Tomato', 'potato': 'Potato'}.get(crop_key, crop_key.title())
+    if '___' in raw_label:
+        condition = raw_label.split('___', 1)[1]
+    elif '__' in raw_label:
+        condition = raw_label.split('__', 1)[1]
+    elif '_' in raw_label:
+        condition = raw_label.split('_', 1)[1]
+    else:
+        condition = 'Healthy'
+    condition = ' '.join(condition.replace('__', ' ').replace('_', ' ').split())
+    if condition.lower().startswith(crop.lower() + ' '):
+        condition = condition[len(crop):].strip()
+    if condition.lower() == 'bell healthy':
+        condition = 'Healthy'
+    elif condition.lower().startswith('bell '):
+        condition = condition[5:]
+    return f'{crop}: {condition}'
+
+fig, ax = plt.subplots(figsize=(12, max(5, len(class_names) * 0.36)))
 order = np.argsort(full_counts.to_numpy())
-ax.barh(np.asarray(class_names)[order], full_counts.to_numpy()[order], color='#438c66')
-ax.set(title='Image count by class in one dataset copy', xlabel='Supported image files')
-plt.tight_layout()
-fig.savefig(OUTPUT_DIR / 'class_distribution.png', dpi=160)
+chart_labels = [compact_class_label(class_names[index]) for index in order]
+chart_values = full_counts.to_numpy()[order]
+bars = ax.barh(chart_labels, chart_values, color='#287a57', height=0.68)
+ax.bar_label(bars, fmt='{:,.0f}', padding=5, fontsize=9, color='#273a31')
+chart_scope = 'supported file counts (smoke audit)' if QUICK_MODE else 'unique usable images after audit'
+ax.set_title(f'PlantVillage class coverage · {len(class_names)} local classes · {int(full_counts.sum()):,} images · {chart_scope}', loc='left', pad=16, fontweight='bold')
+ax.set_xlabel('Full-tree supported files per class' if QUICK_MODE else 'Unique images after decode and duplicate audit')
+ax.spines[['top', 'right', 'left']].set_visible(False)
+ax.grid(axis='x', alpha=0.18)
+ax.set_axisbelow(True)
+fig.tight_layout()
+fig.savefig(OUTPUT_DIR / 'class_distribution.png', dpi=170, bbox_inches='tight')
 plt.show()
 
 # ---- notebook code cell 14 ----
@@ -583,7 +618,7 @@ metric_columns = ['accuracy', 'macro_precision', 'macro_recall', 'macro_f1']
 ax = metrics.set_index('model')[metric_columns].plot.bar(
     figsize=(12, 6), ylim=(0, 1), rot=15, width=0.78
 )
-ax.set_title('Held-out test comparison')
+ax.set_title('Smoke-test comparison · random weights · not model quality' if QUICK_MODE else 'Held-out test comparison across trained models')
 ax.set_ylabel('Score')
 ax.grid(axis='y', alpha=0.25)
 plt.tight_layout()
@@ -591,28 +626,60 @@ plt.savefig(OUTPUT_DIR / 'model_comparison.png', dpi=160)
 plt.show()
 
 figure, axes = plt.subplots(len(trained), 2, figsize=(13, 3.2 * len(trained)), squeeze=False)
+figure.suptitle('Smoke test: random weights; curves are not quality evidence' if QUICK_MODE else 'Training and validation history', y=1.002)
 for row_index, (name, result) in enumerate(trained.items()):
     history = result['history']
-    axes[row_index, 0].plot(history['loss'], label='train')
-    axes[row_index, 0].plot(history['val_loss'], label='validation')
-    axes[row_index, 0].set_title(f'{name} loss')
-    axes[row_index, 0].set_xlabel('Epoch')
-    axes[row_index, 0].legend()
-    axes[row_index, 1].plot(history['accuracy'], label='train')
-    axes[row_index, 1].plot(history['val_accuracy'], label='validation')
-    axes[row_index, 1].set_title(f'{name} accuracy')
-    axes[row_index, 1].set_xlabel('Epoch')
-    axes[row_index, 1].legend()
+    for axis, key, title in ((axes[row_index, 0], 'loss', f'{name} loss'), (axes[row_index, 1], 'accuracy', f'{name} accuracy')):
+        train_values = history.get(key, [])
+        val_values = history.get('val_' + key, [])
+        if train_values:
+            epochs = np.arange(1, len(train_values) + 1)
+            axis.plot(epochs, train_values, marker='o', label='train')
+            if val_values:
+                axis.plot(np.arange(1, len(val_values) + 1), val_values, marker='o', label='validation')
+            axis.set_xticks(epochs)
+            axis.legend()
+        else:
+            axis.text(0.5, 0.5, 'No epoch history recorded', ha='center', va='center', transform=axis.transAxes)
+        axis.set_title(title)
+        axis.set_xlabel('Epoch')
+        axis.grid(alpha=0.2)
 figure.tight_layout()
-figure.savefig(OUTPUT_DIR / 'training_curves.png', dpi=160)
+figure.savefig(OUTPUT_DIR / 'training_curves.png', dpi=160, bbox_inches='tight')
 plt.show()
 
+def compact_plot_label(raw_label):
+    crop_raw = raw_label.split('___', 1)[0]
+    if '___' not in raw_label and '__' in raw_label:
+        crop_raw = raw_label.split('__', 1)[0]
+    elif '___' not in raw_label and '__' not in raw_label and '_' in raw_label:
+        crop_raw = raw_label.split('_', 1)[0]
+    crop_key = ' '.join(crop_raw.replace('__', ' ').replace('_', ' ').lower().split())
+    crop = {'pepper bell': 'Bell pepper', 'pepper': 'Pepper', 'tomato': 'Tomato', 'potato': 'Potato'}.get(crop_key, crop_key.title())
+    if '___' in raw_label:
+        condition = raw_label.split('___', 1)[1]
+    elif '__' in raw_label:
+        condition = raw_label.split('__', 1)[1]
+    elif '_' in raw_label:
+        condition = raw_label.split('_', 1)[1]
+    else:
+        condition = 'Healthy'
+    condition = ' '.join(condition.replace('__', ' ').replace('_', ' ').split())
+    if condition.lower().startswith(crop.lower() + ' '):
+        condition = condition[len(crop):].strip()
+    if condition.lower() == 'bell healthy':
+        condition = 'Healthy'
+    elif condition.lower().startswith('bell '):
+        condition = condition[5:]
+    return f'{crop}: {condition}'
+
+display_labels = [compact_plot_label(label) for label in class_names]
 for name, result in trained.items():
     matrix = confusion_matrix(labels[test_idx], result['pred'])
     figure, axis = plt.subplots(figsize=(max(9, len(class_names) * 0.62), max(7, len(class_names) * 0.55)))
     image = axis.imshow(matrix, cmap='Blues')
-    axis.set_xticks(range(len(class_names)), class_names, rotation=90)
-    axis.set_yticks(range(len(class_names)), class_names)
+    axis.set_xticks(range(len(class_names)), display_labels, rotation=75, ha='right', fontsize=8)
+    axis.set_yticks(range(len(class_names)), display_labels, fontsize=8)
     axis.set(xlabel='Predicted class', ylabel='Actual class', title=f'{name} confusion matrix')
     figure.colorbar(image, ax=axis, fraction=0.046, pad=0.04)
     figure.tight_layout()
@@ -699,7 +766,7 @@ for image_index, _ in selected:
     axes[1].axis('off')
     correctness = 'Correct' if predicted_index == labels[image_index] else 'Incorrect'
     axes[1].set_title(
-        f'{correctness}: {class_names[predicted_index]} ({scores[predicted_index]:.1%})'
+        f'True: {class_names[int(labels[image_index])]}\n{correctness} prediction: {class_names[predicted_index]} ({scores[predicted_index]:.1%})'
     )
     figure.tight_layout()
     figure.savefig(OUTPUT_DIR / f'gradcam_{image_index}.png', dpi=150)
@@ -741,3 +808,7 @@ def predict_image(file_path):
 
 print(predict_image(paths[test_idx[0]]))
 
+# ---- notebook code cell 33 ----
+required_artifacts = [MODEL_DIR / 'best_model.keras', MODEL_DIR / 'class_names.json', MODEL_DIR / 'model_metadata.json', OUTPUT_DIR / 'model_comparison.csv']
+artifact_status = {str(p.relative_to(PROJECT_DIR)): p.is_file() for p in required_artifacts}
+print(json.dumps(artifact_status, indent=2))

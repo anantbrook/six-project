@@ -91,8 +91,13 @@ def make_gradcam(model, batch: np.ndarray, class_index: int, tf):
 
 
 def crop_name(label: str) -> str:
-    raw_crop = label.split("___", 1)[0].split("__", 1)[0]
-    crop_key = raw_crop.replace("_", " ").replace(",", "").strip().lower()
+    raw_crop = label.split("___", 1)[0]
+    if "___" not in label and "__" in label:
+        raw_crop = label.split("__", 1)[0]
+    elif "___" not in label and "__" not in label and "_" in label:
+        raw_crop = label.split("_", 1)[0]
+    raw_crop = raw_crop.replace("__", " ").replace("_", " ").replace(",", " ")
+    crop_key = " ".join(raw_crop.split()).strip().lower()
     crop_names = {
         "pepper bell": "Bell pepper",
         "bell pepper": "Bell pepper",
@@ -116,9 +121,21 @@ def crop_name(label: str) -> str:
 
 def short_label(label: str, limit: int = 26) -> str:
     crop = crop_name(label)
-    parts = label.split("___", 1)
-    condition = parts[1] if len(parts) == 2 else "Healthy"
-    condition = condition.replace("__", " ").replace("_", " ").strip()
+    if "___" in label:
+        condition = label.split("___", 1)[1]
+    elif "__" in label:
+        condition = label.split("__", 1)[1]
+    elif "_" in label:
+        condition = label.split("_", 1)[1]
+    else:
+        condition = "Healthy"
+    condition = " ".join(condition.replace("__", " ").replace("_", " ").split())
+    if condition.lower().startswith(crop.lower() + " "):
+        condition = condition[len(crop) :].strip()
+    if condition.lower() == "bell healthy":
+        condition = "Healthy"
+    elif condition.lower().startswith("bell "):
+        condition = condition[5:]
     condition = "Healthy" if condition.lower() == "healthy" else condition
     text = f"{crop}: {condition}"
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"

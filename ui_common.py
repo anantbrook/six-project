@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import streamlit as st
+
+from model_utils import crop_name, short_label
+
+
+ROOT = Path(__file__).resolve().parent
+MODEL_DIR = Path(os.environ.get("PLANT_MODEL_DIR", ROOT / "models")).resolve()
+RESULTS_DIR = Path(os.environ.get("PLANT_RESULTS_DIR", ROOT / "outputs")).resolve()
+ASSET_DIR = ROOT / "assets"
+EXAMPLE_PHOTO_PATH = ASSET_DIR / "example_tomato_late_blight.jpg"
+CLASS_CHART_PATH = ASSET_DIR / "class_distribution.png"
+MODEL_PATH = MODEL_DIR / "best_model.keras"
+LABEL_PATH = MODEL_DIR / "class_names.json"
+METADATA_PATH = MODEL_DIR / "model_metadata.json"
+MODEL_METRICS_PATH = RESULTS_DIR / "model_comparison.csv"
+IMAGE_SIZE = (224, 224)
+LOW_CONFIDENCE = 0.55
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
+
+
+def readable_label(label: str) -> str:
+    return short_label(label, limit=120)
+
+
+def care_note(label: str) -> str:
+    crop = crop_name(label)
+    normalized = label.lower()
+    if "healthy" in normalized:
+        return f"The model classifies this {crop.lower()} leaf as healthy. Continue routine monitoring."
+    if any(token in normalized for token in ("virus", "mosaic", "curl")):
+        return (
+            f"For this possible {crop.lower()} virus symptom, mark the plant, inspect nearby plants, "
+            "and ask your district agriculture extension service to confirm the diagnosis and check vectors."
+        )
+    if any(token in normalized for token in ("bacterial", "canker")):
+        return (
+            f"For this possible {crop.lower()} bacterial symptom, photograph both leaf surfaces, "
+            "avoid moving plant material between plots, and ask local extension to confirm the cause."
+        )
+    if any(token in normalized for token in ("mite", "spider")):
+        return (
+            f"Inspect the underside of nearby {crop.lower()} leaves for mites or webbing and record "
+            "how symptoms are spreading before seeking local crop advice."
+        )
+    return (
+        f"Photograph both sides of the {crop.lower()} leaf, inspect nearby plants for similar lesions, "
+        "and confirm the cause with local agriculture extension before choosing treatment."
+    )
+
+
+def model_metadata() -> dict:
+    try:
+        return json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@st.cache_resource(max_entries=1, show_spinner="Loading the plant health model…")
+def load_artifacts(model_path: str, label_path: str, modified: float):
+    import tensorflow as tf
+
+    from model_utils import load_model_artifacts
+
+    model, class_names = load_model_artifacts(model_path, label_path, tf)
+    return model, class_names, tf
+
+

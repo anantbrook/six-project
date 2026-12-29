@@ -18,7 +18,7 @@ if [[ ! -x .venv/bin/python ]]; then
   if command -v uv >/dev/null 2>&1; then uv venv --python "$python_cmd" .venv; else "$python_cmd" -m venv .venv; fi
 fi
 python_cmd="$(pwd)/.venv/bin/python"
-if ! "$python_cmd" -c 'import tensorflow, keras, streamlit, pandas, numpy, sklearn, matplotlib, PIL, nbconvert, ipykernel, pyarrow' >/dev/null 2>&1; then
+if ! "$python_cmd" -c 'import tensorflow, keras, streamlit, pandas, numpy, sklearn, matplotlib, PIL, ipykernel, pyarrow' >/dev/null 2>&1; then
   "$python_cmd" -m pip install --upgrade pip
   "$python_cmd" -m pip install -r requirements.txt
 fi
