@@ -1,27 +1,44 @@
-# Model results summary
+# Model results and data insights
 
-Dataset: 20,624 readable unique images from one selected PlantVillage tree; 15 classes. The full-data split is 14,436 training, 3,094 validation, and 3,094 held-out test images. The nested duplicate tree was excluded and 14 exact duplicates removed.
+Dataset: `C:\project\my all project which ii build\six project\PlantVillage`
+Supported files in the selected one-copy tree: 20,638
+Images decoded and duplicate-checked: 20,624
+Images used in this run: 20,624 across 15 classes.
+Stratified train / validation / held-out test split: 14,436 / 3,094 / 3,094.
+Class counts range from 152 (Potato: Healthy) to 3,208 (Tomato: YellowLeaf Curl Virus); imbalance ratio 21.1:1.
+Best model by macro F1: **MobileNetV2**.
+The >90% accuracy target was met on this held-out split.
 
-## Trained model
+## Models evaluated in this run
 
-MobileNetV2 is the only full-data trained model in this release. It scored **90.43% accuracy**, **90.57% macro precision**, **90.42% macro recall**, and **90.17% macro F1** on the held-out test set. The 90% accuracy target was met for this split and dataset scope.
+| model       |   accuracy |   macro_precision |   macro_recall |   macro_f1 |   train_seconds |   single_image_latency_ms |
+|:------------|-----------:|------------------:|---------------:|-----------:|----------------:|--------------------------:|
+| MobileNetV2 |   0.904331 |          0.905699 |       0.904245 |   0.901685 |         704.012 |                   432.923 |
 
-The notebook also contains SmallCNN, EfficientNetB0, ResNet50, and VGG16 options, but they have not been trained on the full split. Results in `quick_test/` come from random-weight smoke testing and are pipeline checks, not model-quality results.
+Models not trained in this run: SmallCNN, EfficientNetB0, ResNet50, VGG16.
+Scores are from the held-out split and describe only the trained models listed below.
 
-## Key data and error insights
+## Lowest per-class F1 scores
 
-- Per-class counts run from 152 Potato healthy images to 3,208 Tomato Yellow Leaf Curl Virus images (21.1:1 imbalance).
-- Lowest test F1: Tomato Early blight (0.753), followed by Tomato Target Spot (0.778).
-- Accuracy should be read with macro metrics and the confusion matrix because class frequencies and error rates differ.
-- PlantVillage results do not establish performance on field photos. The full brief's 38 classes and about 54,000 images are not present in this dataset.
+| Class | Precision | Recall | F1 | Test images |
+|---|---:|---:|---:|---:|
+| Tomato: Early blight | 0.788 | 0.720 | 0.753 | 150 |
+| Tomato: Target Spot | 0.669 | 0.929 | 0.778 | 211 |
+| Tomato: Spider mites Two spotted spider mite | 0.927 | 0.761 | 0.836 | 251 |
 
-## Graphs
+Interpretation: class sizes are uneven, so read accuracy together with macro precision, macro recall, per-class recall, and the confusion matrix. PlantVillage test results do not establish field-photo performance. Grad-CAM is a visual aid, not proof that a prediction is correct.
 
-- `class_distribution.png`: class counts and imbalance.
-- `model_comparison.png`: held-out classification scores; currently one fully trained model.
-- `confusion_matrix_MobileNetV2.png`: held-out prediction errors by class.
-- `training_curves.png`: MobileNetV2 training and validation metrics.
-- `gradcam_*.png`: six offline attention examples; these are visual aids, not proof of diagnosis.
-- `quick_test/model_comparison.png`, `quick_test/confusion_matrix_*.png`, and `quick_test/training_curves.png`: random-weight pipeline checks only.
+## Graphs exported by this run
 
-See [`../DATA_INSIGHTS.md`](../DATA_INSIGHTS.md) for the model-status table and interpretation details.
+- `class_distribution.png`
+- `model_comparison.png`
+- `training_curves.png`
+- `confusion_matrix_MobileNetV2.png`
+- `gradcam_17680.png`
+- `gradcam_19519.png`
+- `gradcam_246.png`
+- `gradcam_3694.png`
+- `gradcam_7866.png`
+- `gradcam_9204.png`
+
+The `quick_test/` graphs use random weights and are smoke-test evidence only.

@@ -122,8 +122,15 @@ class ProjectSmokeTests(unittest.TestCase):
                 code_sources.append(source)
             combined = "\n".join(code_sources)
             if notebook_path.name == "plant_disease_detection.ipynb":
-                for token in ("MODEL_DIR / 'class_names.json'", "RandomBrightness", "sample_from_datasets", "ModelCheckpoint", "stratify=labels", "QUICK_MODE"):
+                for token in ("MODEL_DIR / 'class_names.json'", "RandomBrightness", "sample_from_datasets", "ModelCheckpoint", "stratify=labels", "QUICK_MODE", "best_model_dynamic.tflite", "Grad-CAM", "Models not trained in this run"):
                     self.assertIn(token, combined)
+                markdown = "\n".join(
+                    "".join(cell.get("source", []))
+                    for cell in notebook["cells"]
+                    if cell["cell_type"] == "markdown"
+                )
+                for token in ("90.43% accuracy", "Tomato Early blight", "other four are model options", "SmallCNN", "EfficientNetB0", "ResNet50", "VGG16"):
+                    self.assertIn(token, markdown)
             else:
                 for token in ("SmallCNN", "MobileNetV2", "EfficientNetB0", "ResNet50", "VGG16", "train.py", "streamlit"):
                     self.assertIn(token, combined)
