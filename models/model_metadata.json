@@ -1,0 +1,21 @@
+{
+  "best_model": "MobileNetV2",
+  "models_compared": [
+    "MobileNetV2"
+  ],
+  "image_size": [
+    224,
+    224
+  ],
+  "color_mode": "RGB",
+  "input_dtype": "float32",
+  "preprocessing": "embedded in each saved Keras model",
+  "class_names_file": "class_names.json",
+  "quick_smoke_mode": false,
+  "test_metrics": {
+    "accuracy": 0.9043309631544926,
+    "macro_precision": 0.9056988860797268,
+    "macro_recall": 0.9042450801426941,
+    "macro_f1": 0.9016847459364593
+  }
+}

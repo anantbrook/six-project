@@ -28,14 +28,16 @@ The brief describes about 54,000 images and 38 classes. The supplied local folde
 
 The notebook and `train.py` save each trained model, the selected model, class names, preprocessing metadata, optional dynamic-range TFLite weights, and reports/charts. Predictions and confidence scores are experimental. The app provides crop-aware inspection steps and does not prescribe a pesticide; chemical selection needs crop-, district-, and label-specific review.
 
+The current packaged MobileNetV2 was evaluated on 3,094 held-out images: 90.43% accuracy, 90.57% macro precision, 90.42% macro recall, and 90.17% macro F1. This meets the 90% target for the available 15-class PlantVillage subset. It is not field validation or a result for the brief's 38-class scope. The Keras artifact is about 9.87 MB; dynamic-range TFLite export is about 2.52 MB. Only MobileNetV2 was trained for the current deployment release.
+
 Open `site_preview.html` for a self-contained interactive design preview with a local photo preview, class search, crop filter, and dataset counts. It does not run inference; use the Streamlit app after the notebook has exported trained model weights.
 
 ## Project documents
 
-Read the current project report and a timed video presentation script in `output/doc/`. Word documents and PDF reading copies are provided. Both documents describe the current smoke-only model status and the interrupted full-data training run.
+Read the current project report and a timed video presentation script in `output/doc/`. Word documents and PDF reading copies include the held-out metrics, per-class results, data audit, deployment artifact sizes, and remaining limits.
 
 ## Acceptance scope and known gaps
 
-Read [`SCOPE.md`](SCOPE.md) before presenting results. The supplied project data has 15 classes and 20,638 images, while the brief asks for 38 classes. The >90% goal has not been measured: no full-data trained model currently exists in `models/`. Smoke artifacts use random weights and are pipeline checks only. Cloud deployment and field-image validation remain pending.
+Read [`SCOPE.md`](SCOPE.md) before presenting results. The supplied project data has 15 classes and 20,638 images, while the brief asks for 38 classes. A real MobileNetV2 model and held-out test results are packaged in `models/` and `outputs/`; the >90% accuracy goal was met on this split. The five-model comparison and field-image validation remain pending.
 
 The mobile app supports camera capture. Full training is resumable and uses class-balanced sampling. `tests/test_model_inference.py` checks model loading, explicit SmallCNN rescaling, prediction on the example leaf, and Grad-CAM.

@@ -4,20 +4,22 @@ Date: 2026-12-29
 
 ## Verified in this workspace
 
-- `run_project.bat --smoke-test` completed all five model paths, wrote the comparison/plots/metrics and TFLite dynamic-range export, then started Streamlit. The local app responded with HTTP 200.
-- The smoke run used 150 images from the available 15-class dataset and fresh random weights. Its best accuracy was 8.7% and macro-F1 was 0.011. These are pipeline checks only, not model-quality results.
-- The complete test suite passed in the project virtual environment: 8 tests, including serialized model loading, explicit SmallCNN rescaling, example-image inference, and finite Grad-CAM.
-- The training and notebook paths now have stratified train/validation/test splits, brightness augmentation, uniform class sampling, resumable best-validation checkpoints, and five-model evaluation/export logic.
-- The app supports camera capture, crop-aware short labels, uncertainty messaging, and cautious inspection steps. It does not make pesticide product prescriptions.
+- The dataset audit found 20,638 supported files in one 15-class copy. It excluded the nested duplicate tree, removed 14 exact duplicates, and retained 20,624 readable unique images.
+- A MobileNetV2 transfer-learning model was trained and evaluated on a stratified 14,436 / 3,094 / 3,094 train, validation, and test split.
+- Held-out test results: 90.43% accuracy, 90.57% macro precision, 90.42% macro recall, and 90.17% macro F1. This met the >90% target on this split.
+- The 9.87 MB Keras model, 2.52 MB dynamic-range TFLite export, class labels, metadata, confusion matrix, per-class report, training curve, class chart, and Grad-CAM examples are in `models/` and `outputs/`.
+- The saved model loaded locally, classified the example leaf, and returned a finite Grad-CAM map. Measured CPU inference latency was about 433 ms per image on this host.
+- The app supports camera capture, crop-aware short labels, uncertainty messaging, and cautious inspection steps. It does not prescribe pesticide products or dosage.
 
 ## Still open
 
-- The supplied dataset is 15 classes / 20,638 supported files; the brief asks for approximately 38 classes / 54,000 images. `SCOPE.md` records this gap and the proposed 15-class scope.
-- No full-data result can be inferred from the smoke run. A full MobileNetV2 CPU run was interrupted during fine-tuning. Its best-validation head checkpoint remains under `outputs/checkpoints/`, but there is no completed full-data model or held-out test result yet. Resume/retrain and review the actual metrics before claiming model quality. The >90% target is not guaranteed.
-- The full 38-class scope needs the missing data and a provenance/license review.
-- Cloud hosting and field-photo validation have not been completed.
+- The brief asks for about 38 classes and 54,000 images; the available subset has 15 classes and 20,638 supported files.
+- Only MobileNetV2 was trained for this deployment run. The other four architectures and a full five-model comparison remain pending.
+- Field-photo robustness is unverified. The lowest class F1 scores were Tomato Early blight (0.75) and Tomato Target Spot (0.78).
+- The new model artifacts still need a live Streamlit Cloud load and latency check after the repository push.
 - Chemical product recommendations need dated, crop- and locale-specific review against applicable labels and registrations.
 
-## Next acceptance evidence
+## Artifacts to review
 
-Review `outputs/` after the full run for the model artifact, test metrics, per-class report, confusion matrix, model latency, and Grad-CAM examples. Confirm results and the 15-class scope before presenting this as a finished classifier.
+See `outputs/results_summary.md`, `outputs/model_comparison.csv`, `outputs/per_class_report_MobileNetV2.csv`, `outputs/confusion_matrix_MobileNetV2.png`, and the current report and presentation script in `output/doc/`.
+

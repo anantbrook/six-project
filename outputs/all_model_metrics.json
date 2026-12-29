@@ -1,0 +1,11 @@
+[
+  {
+    "model":"MobileNetV2",
+    "accuracy":0.9043309632,
+    "macro_precision":0.9056988861,
+    "macro_recall":0.9042450801,
+    "macro_f1":0.9016847459,
+    "train_seconds":704.0116802,
+    "single_image_latency_ms":432.9232399999
+  }
+]

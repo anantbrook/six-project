@@ -9,8 +9,9 @@ The public TensorFlow Datasets catalog describes a 38-class PlantVillage version
 ## Model acceptance status
 
 - The random-weight smoke test proves the five-model training/export/inference path runs. Its accuracy and macro-F1 are not model quality evidence.
-- No full-dataset trained model is currently available in `models/`.
-- The target above 90% has not been measured. It must be evaluated on the locked held-out test set and reported with macro precision, macro recall, macro F1, and per-class metrics.
+- A full-data MobileNetV2 model is available in `models/`, with its class mapping and preprocessing metadata. This release trained one model; it is not a five-model benchmark.
+- On the stratified held-out test split (3,094 images), MobileNetV2 measured 90.43% accuracy, 90.57% macro precision, 90.42% macro recall, and 90.17% macro F1. The >90% accuracy target was met for this 15-class split.
+- The lowest per-class F1 scores were Tomato Early blight (0.75) and Tomato Target Spot (0.78); see `outputs/per_class_report_MobileNetV2.csv` and the confusion matrix.
 - Field-photo performance is also unverified; PlantVillage test performance alone cannot establish field robustness.
 
 ## Recommendations policy
@@ -22,7 +23,6 @@ A future chemical recommendation map requires a reviewed source for every suppor
 ## Completion gates
 
 1. Obtain/confirm permission and provenance for the full 38-class dataset, or obtain written acceptance of the 15-class scope.
-2. Run full training with the new resume checkpoints and balanced class sampling.
-3. Review the held-out test results and error examples; do not assume the 90% goal.
-4. Validate upload, camera capture, TFLite export, and runtime on the intended deployment platform.
-5. Publish to a cloud host only after a real model artifact, dependency compatibility, and model-size limits are verified.
+2. Benchmark the remaining architectures if a five-model comparison is required; current deployment uses MobileNetV2.
+3. Validate representative field photos and the upload/camera workflow on the intended deployment platform.
+4. Confirm the pushed model artifact loads in Streamlit Community Cloud and review latency there.

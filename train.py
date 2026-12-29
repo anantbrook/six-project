@@ -39,8 +39,8 @@ SEED = 42
 IMAGE_SIZE = (224, 224)
 QUICK_MODE = os.environ.get('PLANT_QUICK_MODE') == '1'
 BATCH_SIZE = 8 if QUICK_MODE else 32
-EPOCHS = 1 if QUICK_MODE else 20
-FINE_TUNE_EPOCHS = 0 if QUICK_MODE else 8
+EPOCHS = 1 if QUICK_MODE else int(os.environ.get('PLANT_EPOCHS', '20'))
+FINE_TUNE_EPOCHS = 0 if QUICK_MODE else int(os.environ.get('PLANT_FINE_TUNE_EPOCHS', '8'))
 MAX_PER_CLASS = 10 if QUICK_MODE else None
 AUTOTUNE = tf.data.AUTOTUNE
 random.seed(SEED)
@@ -595,6 +595,7 @@ shutil.copy2(MODEL_DIR / f'{best_name}.keras', MODEL_DIR / 'best_model.keras')
     'preprocessing': 'embedded in each saved Keras model',
     'class_names_file': 'class_names.json',
     'quick_smoke_mode': QUICK_MODE,
+    'test_metrics': {key: float(metrics.iloc[0][key]) for key in ('accuracy', 'macro_precision', 'macro_recall', 'macro_f1')},
 }, indent=2), encoding='utf-8')
 
 best_model = tf.keras.models.load_model(MODEL_DIR / 'best_model.keras', compile=False)
@@ -781,7 +782,7 @@ summary_lines = [
     f'Images in this training run: {len(paths):,}',
     f'Classes: {len(class_names)}',
     f'Best model by macro F1: {best_name}',
-    'A score above 90% is a project target, not an assumed result.', '',
+    f'The >90% accuracy target was {"met" if float(metrics.iloc[0]["accuracy"]) >= 0.90 else "not met"} on this held-out split.', '',
     '## Model comparison', '', metrics.to_markdown(index=False), '',
     '## Data insight', '',
     f'Full class counts range from {int(full_counts.min())} to {int(full_counts.max())}. '
